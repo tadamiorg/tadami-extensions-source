@@ -15,7 +15,15 @@ data class AnimeSamaPreferences(
 ) : CustomPreferencesIdentifier {
 
     companion object : CustomPreferences<AnimeSamaPreferences> {
-        const val DEFAULT_BASE_URL = "https://anime-sama.to"
+        const val DEFAULT_BASE_URL = "https://anime-sama.tv"
+        /** The site's earlier domains: a stored one was set by the extension, not typed by the user (v38: .to to .tv). */
+        val OLD_DEFAULT_BASE_URLS = setOf(
+            "https://anime-sama.fr",
+            "https://anime-sama.org",
+            "https://anime-sama.eu",
+            "https://anime-sama.si",
+            "https://anime-sama.to",
+        )
         val BASE_URL = stringPreferencesKey("base_url")
         const val DEFAULT_USER_AGENT = "Mozilla/5.0 (Linux; Android 17) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.7827.116 Mobile Safari/537.36"
         val USER_AGENT = stringPreferencesKey("user_agent")

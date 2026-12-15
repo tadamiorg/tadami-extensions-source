@@ -130,6 +130,15 @@ class AnimeSama : ConfigurableParsedHttpAnimeSource<AnimeSamaPreferences>(
         // Fresh install: the defaults apply
         if (oldVersion == 0) return false
 
+        // v38: the site moved to anime-sama.tv, and .to only redirects to a JavaScript page, which getMainUrl()
+        // can't follow. A domain the user typed is kept
+        if (oldVersion in 1 until 38) {
+            val storedBaseUrl = stored[AnimeSamaPreferences.BASE_URL]
+            if (storedBaseUrl == null || storedBaseUrl.trimEnd('/') in AnimeSamaPreferences.OLD_DEFAULT_BASE_URLS) {
+                dataStore.editPreference(AnimeSamaPreferences.DEFAULT_BASE_URL, AnimeSamaPreferences.BASE_URL)
+            }
+        }
+
         // v31: an order the user never changed follows the new default (AnsEmbed and VOE first, Sibnet last)
         if (oldVersion in 1 until 31 &&
             stored[AnimeSamaPreferences.PLAYER_STREAMS_ORDER] in AnimeSamaPreferences.LEGACY_DEFAULT_PLAYER_STREAMS_ORDERS
