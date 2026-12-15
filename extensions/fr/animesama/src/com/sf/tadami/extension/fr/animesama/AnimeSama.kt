@@ -470,30 +470,28 @@ class AnimeSama : ConfigurableParsedHttpAnimeSource<AnimeSamaPreferences>(
     private fun getEpisodesTrueNames(document: Document): List<Pair<String, List<String>>> {
         val resultList = mutableListOf<Pair<String, List<String>>>()
         val scriptRegex = Regex("""<script>([^<]*(?:(?!<\/script>)<[^<]*)*)<\/script>""")
-        val scripts = scriptRegex.findAll(document.html())
-        scripts.forEach { script ->
-            val code = script.groupValues.getOrNull(1)?.substringAfter(">")
-                ?.takeIf { !it.contains("#avOeuvre") && it.contains("resetListe();") }
-            if (code != null) {
-                val commentsRegex = Regex("""\/\*.*?\*\/""", RegexOption.DOT_MATCHES_ALL)
-                val codeWithoutComments = code.replace(commentsRegex, "").trimIndent()
-                val functionCalls =
-                    codeWithoutComments
-                        .substringAfter("resetListe();")
-                        .substringBefore("});")
-                        .substringBeforeLast(";")
-                        .split(";")
+        val commentsRegex = Regex("""\/\*.*?\*\/""", RegexOption.DOT_MATCHES_ALL)
+        // The season's own list comes last: since 12/2026 a generic launcher script (resetListe(); finirListe(1);)
+        // comes before it, and a commented-out template mentions resetListe() too
+        val codeWithoutComments = scriptRegex.findAll(document.html())
+            .mapNotNull { it.groupValues.getOrNull(1)?.substringAfter(">")?.replace(commentsRegex, "") }
+            .lastOrNull { !it.contains("#avOeuvre") && it.contains("resetListe();") }
+            ?.trimIndent()
+            ?: return resultList
+        val functionCalls =
+            codeWithoutComments
+                .substringAfter("resetListe();")
+                .substringBefore("});")
+                .substringBeforeLast(";")
+                .split(";")
 
-                functionCalls.forEach { call ->
-                    val functionName = call.substringBefore("(").trim()
-                    val parameters = call.substringAfter("(").substringBefore(")")
-                        .trim()
-                        .split(Regex(""",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*${'$'})"""))
-                        .map { it.removeSurrounding("\"").trim() }
-                    resultList.add(functionName to parameters)
-                }
-                return resultList
-            }
+        functionCalls.forEach { call ->
+            val functionName = call.substringBefore("(").trim()
+            val parameters = call.substringAfter("(").substringBefore(")")
+                .trim()
+                .split(Regex(""",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*${'$'})"""))
+                .map { it.removeSurrounding("\"").trim() }
+            resultList.add(functionName to parameters)
         }
         return resultList
     }
