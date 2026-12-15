@@ -87,6 +87,13 @@ class AnimeSama : ConfigurableParsedHttpAnimeSource<AnimeSamaPreferences>(
                 val mainUrl = client.newCall(Request.Builder().url(baseUrl).build()).execute()
                     .use { response ->
                         val finalUrl = response.request.url
+                        // A move can go through a transfer page on the old domain (anime-sama.to/transfert/, 12/2026)
+                        // that only goes on in JavaScript: its title names the new domain
+                        if (finalUrl.encodedPath.startsWith("/transfert")) {
+                            TRANSFER_DOMAIN_REGEX.find(response.asJsoup().title())?.groupValues?.get(1)
+                                ?.let { "https://$it".toHttpUrlOrNull() }
+                                ?.let { return@use "${it.scheme}://${it.host}" }
+                        }
                         "${finalUrl.scheme}://${finalUrl.host}"
                     }
 
@@ -825,6 +832,9 @@ class AnimeSama : ConfigurableParsedHttpAnimeSource<AnimeSamaPreferences>(
         private val SEASON_REGEX = Regex("^\\s*panneauAnime\\(\"(.*)\", \"(.*)\"\\)", RegexOption.MULTILINE)
 
         private val YEAR_REGEX = Regex("\\b(19|20)\\d{2}\\b")
+
+        /** "Anime-Sama : transfert vers anime-sama.tv" */
+        private val TRANSFER_DOMAIN_REGEX = Regex("""transfert vers ([a-z0-9-]+(?:\.[a-z0-9-]+)+)""", RegexOption.IGNORE_CASE)
 
         /** Site pages of Récents read at most for one of the app's pages, when they only have entries already given. */
         private const val LATEST_MAX_SKIPPED_PAGES = 5
