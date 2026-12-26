@@ -14,7 +14,7 @@ data class VoirAnimePreferences(
 ) : CustomPreferencesIdentifier {
 
     companion object : CustomPreferences<VoirAnimePreferences> {
-        const val DEFAULT_BASE_URL = "https://voir-anime.to"
+        const val DEFAULT_BASE_URL = "https://voir-anime.rip"
         val BASE_URL = stringPreferencesKey("base_url")
         val DEFAULT_PLAYER_STREAMS_ORDER = mapOf(
             "voe" to "Voe",
